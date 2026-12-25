@@ -60,7 +60,7 @@ void ServerApp::connect_mysql() {
         if (mysql_database != nullptr)
             _mysql->set_schema(mysql_database);
     } else {
-        log_error << "Skip connect tp MySql: env is empty";
+        log_info << "MySQL is not configured: MYSQL_HOST, MYSQL_USER or MYSQL_PASSWORD is missing; skipping database connection";
     }
 #endif
 }

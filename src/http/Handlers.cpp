@@ -9,6 +9,7 @@
 #include "http/ServerApp.h"
 #include "http/utils.h"
 #include "Request.h"
+#include "http/Log.h"
 
 namespace http {
 
@@ -110,15 +111,21 @@ Response Handler404::handle(const http::RequestIncoming &request) {
     return response;
 }
 
+HealthHandler::HealthHandler(ServerApp& app, bool check_mysql) : RequestHandler(app), _check_mysql(check_mysql) {}
+
 Response HealthHandler::handle(const http::RequestIncoming &) {
+    bool healthy = true;
 #if SERVER_WEB_HAVE_MYSQLCONNECTOR == 1
-    auto res = _app.get_mysql()->query_get("SELECT DATABASE(), 1");
-    http::Response r(200, (res && res->next()) ? "{\"status\":\"ok\"}" : "{\"status\":\"sql fail\"}");
-#else
-    http::Response r(200, "{\"status\":\"ok\"}");
+    if(_check_mysql) {
+        auto res = _app.get_mysql()->query_get("SELECT DATABASE(), 1");
+        healthy = res && res->next();
+        if(!healthy)
+            log_error << "Health check /status failed: MySQL query failed or connection is not configured";
+    }
 #endif
-    r.add_header_content_type(ContentType::Json);
-    return r;
+    http::Response response(healthy ? 200 : 503, healthy ? R"({"status":"ok"})" : R"({"status":"sql fail"})");
+    response.add_header_content_type(ContentType::Json);
+    return response;
 }
 
 } // namespace http

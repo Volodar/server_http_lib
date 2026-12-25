@@ -285,6 +285,8 @@ MysqlWrapper::query_get(const std::string& query) {
 
 std::shared_ptr<sql::Connection> MysqlWrapper::get_connection() {
     std::unique_lock<std::mutex> lock(_mutex);
+    if(!_driver)
+        throw sql::SQLException("MySQL connection is not initialized: configure MYSQL_HOST, MYSQL_USER and MYSQL_PASSWORD before querying");
     if (!_condition.wait_for(lock, std::chrono::seconds(5), [this]() { return !_connections.empty(); })) {
         lock.unlock();
         auto connection = create_connection();
@@ -327,6 +329,8 @@ std::shared_ptr<sql::Connection> MysqlWrapper::get_connection() {
 }
 
 sql::Connection *MysqlWrapper::create_connection() {
+    if(!_driver)
+        throw sql::SQLException("Cannot create MySQL connection: connect() has not initialized the driver");
     auto connection = _driver->connect(_host, _user, _password);
     if (!_schema.empty()) {
         connection->setSchema(_schema);

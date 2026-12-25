@@ -52,11 +52,14 @@ class Handler404 : public RequestHandler {
     virtual http::Response handle(const http::RequestIncoming &request) override;
 };
 
-// Common health endpoint handler: returns {"status":"ok"}
+// Common health endpoint; database verification can be disabled for services without MySQL.
 class HealthHandler : public RequestHandler {
   public:
-    using RequestHandler::RequestHandler;
+    explicit HealthHandler(ServerApp& app, bool check_mysql = true);
     virtual http::Response handle(const http::RequestIncoming &request) override;
+
+  private:
+    bool _check_mysql;
 };
 
 } // namespace http
