@@ -6,6 +6,7 @@
 //
 
 #include "Log.h"
+#include "LogBuffer.h"
 #include <iostream>
 #include "Scheduler.h"
 #include <atomic>
@@ -61,6 +62,19 @@ int Log::get_worker_id(){
 
 std::mutex _out_mutex;
 
+static LogBuffer& recent_logs() {
+    static LogBuffer buffer;
+    return buffer;
+}
+
+void Log::clear_recent() {
+    recent_logs().clear();
+}
+
+Json::Value Log::read_recent(uint64_t cursor, bool tail, std::string_view instance) {
+    return recent_logs().read(cursor, tail, instance);
+}
+
 Log::Log(Level level): _level(level){
 }
 Log::~Log(){
@@ -76,10 +90,12 @@ Log::~Log(){
         auto worker = id > 0 ? std::string("[WORKER:") + (id < 10 ? " " : "" ) + std::to_string(id) + "] " : "[  SERVER:] ";
         
         std::lock_guard<std::mutex> lock(_out_mutex);
+        const auto line = "[" + timestamp_to_datetime(now) + "] " + worker + kind + _buffer + "\n";
+        recent_logs().append(line);
         if(_level == Level::info)
-            std::cout << "[" << timestamp_to_datetime(now) << "] " << worker << kind <<_buffer << std::endl;
+            std::cout << line << std::flush;
         else
-            std::cerr << "[" << timestamp_to_datetime(now) << "] " << worker << kind <<_buffer << std::endl;
+            std::cerr << line << std::flush;
     }
 }
 

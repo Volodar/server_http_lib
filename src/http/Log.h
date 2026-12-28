@@ -10,6 +10,8 @@
 
 #include <string>
 #include <string_view>
+#include <cstdint>
+#include "jsoncpp/json.h"
 
 #define log_error   if(http::Log::Level::error      <= http::Log::get_level())  http::Log(http::Log::Level::error)
 #define log_warning if(http::Log::Level::warning    <= http::Log::get_level())  http::Log(http::Log::Level::warning)
@@ -32,6 +34,8 @@ public:
     static void set_level(Level level);
     static Level level_from_str(std::string_view str);
     static Level get_level();
+    static void clear_recent();
+    static Json::Value read_recent(uint64_t cursor, bool tail, std::string_view instance);
     static void set_worker_id(int worker_id);
     static void reset_worker_id();
     static int get_worker_id();

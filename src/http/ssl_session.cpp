@@ -2,6 +2,7 @@
 #include "http.h"
 #include <charconv>
 #include "Log.h"
+#include "LogText.h"
 #include "RequestIncoming.h"
 #include "Exceptions.h"
 
@@ -19,11 +20,13 @@ void SslSession<SocketType>::process_request(std::string&& header_,
     Response response = Response404;
     std::string statusText = "OK";
     auto it = _endpoints->find(key);
-    log_debug
-        << "[" + request.get_user_ip() << "] "
-        << methodToStr(request.get_method()) << ": " << request.get_path() << "?" << request.get_params().to_string()
-        << " " << request.get_user_agent();
-    
+    // Never log log-reading requests or their bodies: the response contains the log buffer itself.
+    const bool log_exchange = request.get_path() != "/internal/logs" && request.get_path() != "/api/logs";
+    if(log_exchange) {
+        log_debug << "[" + request.get_user_ip() << "] " << methodToStr(request.get_method()) << ": " << request.get_path()
+                  << "?" << request.get_params().to_string() << " " << request.get_user_agent();
+    }
+
     if (it != _endpoints->end()) {
         try {
             auto sequire = it->second.second;
@@ -70,17 +73,10 @@ void SslSession<SocketType>::process_request(std::string&& header_,
     _http_body.clear();
     _http_body.swap(response.body);
 
-    if(Log::Level::debug <= Log::get_level()){
-        std::string_view sv_body = _http_body;
-        std::string_view sv_header = _http_header;
-        if(response.code == 300 || response.code == 302){
-            auto k = sv_header.find('\n');
-            if(k != std::string::npos)
-                sv_body = sv_header.substr(k + 1);
-        }
-        auto end = std::chrono::high_resolution_clock::now();
-        auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(end-start);
-        log_debug << "  -> " << response.code << "(" << elapsed.count() << "ms)" << ((response.code == 300 || response.code == 302) ? ", first header: " : ": ") << sv_body;
+    if(log_exchange && Log::Level::debug <= Log::get_level()){
+        const auto end = std::chrono::high_resolution_clock::now();
+        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+        log_debug << "  -> " << response.code << "(" << elapsed.count() << "ms)" << LogText::response_preview(response, _http_body);
     }
     do_write();
 }
