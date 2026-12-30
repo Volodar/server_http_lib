@@ -21,9 +21,9 @@ void SslSession<SocketType>::process_request(std::string&& header_,
     std::string statusText = "OK";
     auto it = _endpoints->find(key);
     // Never log log-reading requests or their bodies: the response contains the log buffer itself.
-    const bool log_exchange = request.get_path() != "/internal/logs" && request.get_path() != "/api/logs";
+    const bool log_exchange = request.get_path().find("/internal") != 0 && request.get_path() != "/api/logs";
     if(log_exchange) {
-        log_debug << "[" + request.get_user_ip() << "] " << methodToStr(request.get_method()) << ": " << request.get_path()
+        log_trace << "[" + request.get_user_ip() << "] " << methodToStr(request.get_method()) << ": " << request.get_path()
                   << "?" << request.get_params().to_string() << " " << request.get_user_agent();
     }
 
@@ -76,7 +76,7 @@ void SslSession<SocketType>::process_request(std::string&& header_,
     if(log_exchange && Log::Level::debug <= Log::get_level()){
         const auto end = std::chrono::high_resolution_clock::now();
         const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-        log_debug << "  -> " << response.code << "(" << elapsed.count() << "ms)" << LogText::response_preview(response, _http_body);
+        log_trace << "  -> " << response.code << "(" << elapsed.count() << "ms)" << LogText::response_preview(response, _http_body);
     }
     do_write();
 }

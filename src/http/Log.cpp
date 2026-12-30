@@ -42,6 +42,7 @@ Log::Level Log::level_from_str(std::string_view str){
     if(str == "warning") return Level::warning;
     if(str == "info") return Level::info;
     if(str == "debug") return Level::debug;
+    if(str == "trace") return Level::trace;
     return Level::info;
 }
 Log::Level Log::get_level(){
@@ -85,6 +86,7 @@ Log::~Log(){
         else if(_level == Level::warning)   kind =  "[WARN]: ";
         else if(_level == Level::error)     kind =  "[ERRR]: ";
         else if(_level == Level::debug)     kind =  "[DEBG]: ";
+        else if(_level == Level::trace)     kind =  "[TRCE]: ";
         
         auto id = get_worker_id();
         auto worker = id > 0 ? std::string("[WORKER:") + (id < 10 ? " " : "" ) + std::to_string(id) + "] " : "[  SERVER:] ";

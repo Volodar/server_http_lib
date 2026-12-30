@@ -22,9 +22,9 @@ void SslSession<
                                 if (!ec) {
                                     do_read();
                                 } else if (is_noisy_ssl_handshake_error(ec)) {
-                                    log_debug << "SSL handshake rejected: " << ec.message();
+                                    log_trace << "SSL handshake rejected: " << ec.message();
                                 } else {
-                                    log_warning << "SSL handshake error: " << ec.message();
+                                    log_trace << "SSL handshake error: " << ec.message();
                                 }
                             });
 }

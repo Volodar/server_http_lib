@@ -17,6 +17,7 @@
 #define log_warning if(http::Log::Level::warning    <= http::Log::get_level())  http::Log(http::Log::Level::warning)
 #define log_info    if(http::Log::Level::info       <= http::Log::get_level())  http::Log(http::Log::Level::info)
 #define log_debug   if(http::Log::Level::debug      <= http::Log::get_level())  http::Log(http::Log::Level::debug)
+#define log_trace   if(http::Log::Level::trace      <= http::Log::get_level())  http::Log(http::Log::Level::trace)
 
 namespace http{
 
@@ -27,6 +28,7 @@ public:
         warning,
         info,
         debug,
+        trace,
     };
 public:
     Log(Level level);
